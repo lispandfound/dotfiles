@@ -272,12 +272,11 @@ skipped.  Session-level decisions are honoured.  Otherwise prompts:
   ;; Claude is the only agent offered, so no picker on start.
   (agent-shell-agent-configs '(agent-shell-anthropic-make-claude-code-config))
   (agent-shell-preferred-agent-config 'claude-code)
-  ;; Tall panel on the right so the code stays visible beside the chat.
+  ;; Open shells as a bottom popup rather than replacing the current
+  ;; window; popper (config-windows.el) then manages toggle/cycle/dismiss.
   (agent-shell-display-action
-   '(display-buffer-in-side-window
-     (side . right)
-     (window-width . 0.40)
-     (window-parameters . ((no-delete-other-windows . t))))))
+   '((display-buffer-reuse-window display-buffer-at-bottom)
+     (window-height . 0.30))))
 
 ;;; =========================================================================
 ;;; IGIST — GitHub Gists (SPC n g → C-c n g)

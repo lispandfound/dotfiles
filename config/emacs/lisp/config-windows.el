@@ -68,7 +68,11 @@
      my/popup-eshell-buffer-p
      eat-mode
      vterm-mode
-     inferior-python-mode))
+     inferior-python-mode
+     ;; Claude agent-shell chats and their viewport (compose) buffers
+     agent-shell-mode
+     agent-shell-viewport-view-mode
+     agent-shell-viewport-edit-mode))
   :config
   (popper-mode 1)
   (popper-echo-mode 1))

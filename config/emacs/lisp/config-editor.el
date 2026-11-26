@@ -332,10 +332,13 @@ from `outline-mode' get the minor mode switched on first."
 ;;; above): by project, by directory, by remote host, or by major mode.
 ;;; =========================================================================
 (use-package ibuffer-project
+  ;; `ibuffer' draws the list before running `ibuffer-hook', so redraw
+  ;; here, or the first call shows the buffers ungrouped.
   :hook (ibuffer-hook . (lambda ()
                           (setq ibuffer-filter-groups
                                 (my/ibuffer--with-agents-group
-                                 (ibuffer-project-generate-filter-groups))))))
+                                 (ibuffer-project-generate-filter-groups)))
+                          (ibuffer-update nil t))))
 
 (defun my/ibuffer-groupby-project ()
   "Group ibuffer buffers by project, using `ibuffer-project'."
@@ -441,13 +444,14 @@ first keeps agent buffers out of the project and directory groups."
       ('blocked (propertize "!" 'face 'error   'help-echo "Agent waiting for you"))
       ('ready   (propertize "✓" 'face 'success 'help-echo "Agent ready"))
       (_ " ")))
-  ;; The stock formats, with the status column after the mark/flag columns.
+  ;; The stock formats, with the status column after the mark/flag columns
+  ;; and room for 40-character names (stock: 18) before eliding with "...".
   (setq ibuffer-formats
         '((mark modified read-only locked agent-status
-                " " (name 18 18 :left :elide)
+                " " (name 40 40 :left :elide)
                 " " (size 9 -1 :right)
                 " " (mode 16 16 :left :elide) " " filename-and-process)
-          (mark agent-status " " (name 16 -1) " " filename))))
+          (mark agent-status " " (name 40 -1) " " filename))))
 
 ;; ibuffer is a snapshot, so poll once a second while an ibuffer window is
 ;; visible and redraw only when some agent's status changed.  The timer

@@ -18,3 +18,5 @@ config/emacs/transient/
 config/emacs/tree-sitter/
 config/emacs/url/
 config/emacs/dape-breakpoints
+/.claude/
+config/emacs/agent/history
