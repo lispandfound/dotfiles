@@ -257,19 +257,27 @@ skipped.  Session-level decisions are honoured.  Otherwise prompts:
 (use-package docker)
 
 ;;; =========================================================================
-;;; GPTEL — LLM integration (verbatim from config.el §5)
+;;; AGENT-SHELL — Claude over ACP (C-c o a)
+;;; Talks to the `claude-agent-acp' adapter (npm), which uses the Claude
+;;; subscription login from `claude' (agent-shell's default auth).
 ;;; =========================================================================
 
-(use-package gptel
-  :bind (:map my/open-map ("g" . gptel-menu))
-  :config
-  (setq-default gptel-backend
-                (gptel-make-ollama "Ollama-Cloud"
-                  :host "localhost:11434"
-                  :stream t
-                  :models '(deepseek-v4-flash:cloud))
-                gptel-model 'deepseek-v4-flash:cloud)
-  (gptel-make-gh-copilot "Copilot"))
+(use-package agent-shell
+  :bind ((:map my/open-map
+               ("a" . agent-shell)            ; start, reuse, or toggle
+               ("A" . agent-shell-new-shell)) ; always a fresh session
+         (:map my/code-map
+               ("s" . agent-shell-send-dwim))) ; region or error at point
+  :custom
+  ;; Claude is the only agent offered, so no picker on start.
+  (agent-shell-agent-configs '(agent-shell-anthropic-make-claude-code-config))
+  (agent-shell-preferred-agent-config 'claude-code)
+  ;; Tall panel on the right so the code stays visible beside the chat.
+  (agent-shell-display-action
+   '(display-buffer-in-side-window
+     (side . right)
+     (window-width . 0.40)
+     (window-parameters . ((no-delete-other-windows . t))))))
 
 ;;; =========================================================================
 ;;; IGIST — GitHub Gists (SPC n g → C-c n g)
@@ -539,8 +547,6 @@ skipped.  Session-level decisions are honoured.  Otherwise prompts:
   (with-eval-after-load 'popper
     (add-to-list 'popper-reference-buffers "^\\*rsync @"))
   (advice-add 'dired-rsync :after #'my/dired-rsync-pop-to-buffer))
-
-(use-package claude-code)
 
 (provide 'config-tools)
 ;;; config-tools.el ends here

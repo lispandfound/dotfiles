@@ -59,7 +59,7 @@
 ;; outside elpaca's control.
 (use-package compat)
 
-;; Install transient from MELPA before magit and gptel, which both require
+;; Install transient from MELPA before magit, which requires
 ;; a version newer than what ships with Emacs (>= 0.13).
 (use-package transient)
 ;; Ditto with project.el

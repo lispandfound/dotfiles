@@ -44,6 +44,56 @@
               ("C-c h l" . hs-hide-level)))
 
 ;;; =========================================================================
+;;; OUTLINE — heading navigation, folding and restructuring transient (C-c O)
+;;; Keys mirror outline's own C-c @ C-<key> bindings without the prefix.
+;;; =========================================================================
+
+(use-package outline
+  :ensure nil
+  :bind ("C-c O" . my/outline-menu)
+  :config
+  (transient-define-prefix my/outline-tmenu ()
+    "Navigate, fold and restructure outline headings."
+    [["Navigate"
+      ("n" "Next heading" outline-next-visible-heading :transient t)
+      ("p" "Previous heading" outline-previous-visible-heading :transient t)
+      ("f" "Forward same level" outline-forward-same-level :transient t)
+      ("b" "Backward same level" outline-backward-same-level :transient t)
+      ("u" "Up a level" outline-up-heading :transient t)
+      ("j" "Jump (consult)" consult-outline)]
+     ["Show"
+      ("TAB" "Cycle subtree" outline-cycle :transient t)
+      ("<backtab>" "Cycle buffer" outline-cycle-buffer :transient t)
+      ("a" "All" outline-show-all :transient t)
+      ("e" "Entry" outline-show-entry :transient t)
+      ("s" "Subtree" outline-show-subtree :transient t)
+      ("i" "Children" outline-show-children :transient t)
+      ("k" "Branches" outline-show-branches :transient t)]
+     ["Hide"
+      ("t" "Body (headings only)" outline-hide-body :transient t)
+      ("c" "Entry" outline-hide-entry :transient t)
+      ("d" "Subtree" outline-hide-subtree :transient t)
+      ("l" "Leaves" outline-hide-leaves :transient t)
+      ("q" "Sublevels (N)" outline-hide-sublevels :transient t)
+      ("o" "Other" outline-hide-other :transient t)]
+     ["Edit"
+      ("^" "Move subtree up" outline-move-subtree-up :transient t)
+      ("v" "Move subtree down" outline-move-subtree-down :transient t)
+      ("<" "Promote" outline-promote :transient t)
+      (">" "Demote" outline-demote :transient t)
+      ("RET" "Insert heading" outline-insert-heading)
+      ("@" "Mark subtree" outline-mark-subtree)]])
+
+  (defun my/outline-menu ()
+    "Open the outline menu, enabling `outline-minor-mode' if needed.
+Folding needs the mode's invisibility spec, so buffers not derived
+from `outline-mode' get the minor mode switched on first."
+    (interactive)
+    (unless (or (derived-mode-p 'outline-mode) outline-minor-mode)
+      (outline-minor-mode 1))
+    (my/outline-tmenu)))
+
+;;; =========================================================================
 ;;; EXPAND-REGION — grow/shrink selection by semantic units
 ;;; Bound globally to C-= in config-keys.el.
 ;;; =========================================================================
@@ -283,12 +333,15 @@
 ;;; =========================================================================
 (use-package ibuffer-project
   :hook (ibuffer-hook . (lambda ()
-                          (setq ibuffer-filter-groups (ibuffer-project-generate-filter-groups)))))
+                          (setq ibuffer-filter-groups
+                                (my/ibuffer--with-agents-group
+                                 (ibuffer-project-generate-filter-groups))))))
 
 (defun my/ibuffer-groupby-project ()
   "Group ibuffer buffers by project, using `ibuffer-project'."
   (interactive)
-  (setq ibuffer-filter-groups (ibuffer-project-generate-filter-groups))
+  (setq ibuffer-filter-groups
+        (my/ibuffer--with-agents-group (ibuffer-project-generate-filter-groups)))
   (ibuffer-update nil t))
 
 (defun my/ibuffer--buffer-directory (buf)
@@ -322,10 +375,11 @@ every other directory in ALL-DIRS."
   (interactive)
   (let ((dirs (seq-uniq (delq nil (mapcar #'my/ibuffer--buffer-directory (buffer-list))))))
     (setq ibuffer-filter-groups
-          (mapcar (lambda (dir)
-                    (cons (my/ibuffer--unique-dir-suffix dir dirs)
-                          (list (cons 'directory (concat "\\`" (regexp-quote dir) "\\'")))))
-                  dirs)))
+          (my/ibuffer--with-agents-group
+           (mapcar (lambda (dir)
+                     (cons (my/ibuffer--unique-dir-suffix dir dirs)
+                           (list (cons 'directory (concat "\\`" (regexp-quote dir) "\\'")))))
+                   dirs))))
   (ibuffer-update nil t))
 
 (defun my/ibuffer--buffer-remote-host (buf)
@@ -340,12 +394,89 @@ every other directory in ALL-DIRS."
   (interactive)
   (let ((hosts (seq-uniq (delq nil (mapcar #'my/ibuffer--buffer-remote-host (buffer-list))))))
     (setq ibuffer-filter-groups
-          (append
-           (mapcar (lambda (host)
-                     `(,host (predicate equal (my/ibuffer--buffer-remote-host (current-buffer)) ,host)))
-                   hosts)
-           '(("Local" (predicate not (my/ibuffer--buffer-remote-host (current-buffer))))))))
+          (my/ibuffer--with-agents-group
+           (append
+            (mapcar (lambda (host)
+                      `(,host (predicate equal (my/ibuffer--buffer-remote-host (current-buffer)) ,host)))
+                    hosts)
+            '(("Local" (predicate not (my/ibuffer--buffer-remote-host (current-buffer)))))))))
   (ibuffer-update nil t))
+
+;;; =========================================================================
+;;; IBUFFER AGENTS — agent-shell buffers in one "Agents" group at the top,
+;;; whichever grouping is active, plus a status column: ● busy, ! blocked
+;;; (waiting on a permission or question), ✓ ready.
+;;; =========================================================================
+
+(defconst my/ibuffer-agents-group
+  '("Agents" (or (derived-mode . agent-shell-mode)
+                 (derived-mode . agent-shell-viewport-view-mode)
+                 (derived-mode . agent-shell-viewport-edit-mode)
+                 (derived-mode . agent-shell-diff-mode)))
+  "Filter group collecting agent-shell chats, viewports and diffs.")
+
+(defun my/ibuffer--with-agents-group (groups)
+  "Return GROUPS with `my/ibuffer-agents-group' first.
+ibuffer files each buffer under the first group that matches, so going
+first keeps agent buffers out of the project and directory groups."
+  (cons my/ibuffer-agents-group
+        (assoc-delete-all (car my/ibuffer-agents-group) (copy-sequence groups))))
+
+(defun my/ibuffer--agent-status (buf)
+  "Return `agent-shell-status' for BUF (a shell or its viewport), or nil."
+  (ignore-errors
+    (with-current-buffer buf
+      (let ((shell (cond ((derived-mode-p 'agent-shell-mode) buf)
+                         ((derived-mode-p '(agent-shell-viewport-view-mode
+                                            agent-shell-viewport-edit-mode))
+                          (agent-shell-viewport--shell-buffer buf)))))
+        (when (buffer-live-p shell)
+          (agent-shell-status :shell-buffer shell))))))
+
+(with-eval-after-load 'ibuffer
+  (eval-when-compile (require 'ibuffer))
+  (define-ibuffer-column agent-status (:name "A" :inline t)
+    (pcase (my/ibuffer--agent-status buffer)
+      ('busy    (propertize "●" 'face 'warning 'help-echo "Agent busy"))
+      ('blocked (propertize "!" 'face 'error   'help-echo "Agent waiting for you"))
+      ('ready   (propertize "✓" 'face 'success 'help-echo "Agent ready"))
+      (_ " ")))
+  ;; The stock formats, with the status column after the mark/flag columns.
+  (setq ibuffer-formats
+        '((mark modified read-only locked agent-status
+                " " (name 18 18 :left :elide)
+                " " (size 9 -1 :right)
+                " " (mode 16 16 :left :elide) " " filename-and-process)
+          (mark agent-status " " (name 16 -1) " " filename))))
+
+;; ibuffer is a snapshot, so poll once a second while an ibuffer window is
+;; visible and redraw only when some agent's status changed.  The timer
+;; cancels itself once no ibuffer is on screen.
+(defvar my/ibuffer--agent-timer nil)
+(defvar my/ibuffer--agent-last nil)
+
+(defun my/ibuffer--agent-tick ()
+  "Redraw visible ibuffer windows if any agent's status changed."
+  (let ((ibufs (seq-uniq
+                (seq-filter (lambda (b) (eq (buffer-local-value 'major-mode b) 'ibuffer-mode))
+                            (mapcar #'window-buffer (window-list-1 nil 'nomini 'visible))))))
+    (if (null ibufs)
+        (progn (cancel-timer my/ibuffer--agent-timer)
+               (setq my/ibuffer--agent-timer nil
+                     my/ibuffer--agent-last nil))
+      (let ((now (and (fboundp 'agent-shell-buffers)
+                      (mapcar (lambda (b) (cons b (my/ibuffer--agent-status b)))
+                              (agent-shell-buffers)))))
+        (unless (equal now my/ibuffer--agent-last)
+          (setq my/ibuffer--agent-last now)
+          (dolist (b ibufs)
+            (with-current-buffer b (ibuffer-redisplay t))))))))
+
+(add-hook 'ibuffer-mode-hook
+          (lambda ()
+            (unless my/ibuffer--agent-timer
+              (setq my/ibuffer--agent-timer
+                    (run-with-timer 1 1 #'my/ibuffer--agent-tick)))))
 
 (provide 'config-editor)
 ;;; config-editor.el ends here
