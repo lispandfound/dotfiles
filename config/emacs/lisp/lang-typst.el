@@ -34,6 +34,19 @@
   ;; output; letting the server export too would fight it.
   (add-hook 'typst-ts-mode-hook
             (lambda ()
+              ;; text-mode's ispell capf errors with "No plain word-list
+              ;; found" (no word list installed; jinx handles spelling).
+              (remove-hook 'completion-at-point-functions
+                           #'ispell-completion-at-point t)
+              ;; `@' and `:' are punctuation here, so after `@' or `@sec:'
+              ;; the symbol prefix is empty and `corfu-auto-prefix' never
+              ;; fires. Let them trigger tinymist's label completion.
+              (setq-local corfu-auto-trigger "@:")
+              ;; In prose a typed space ends the word. With the global
+              ;; `separator' setting (and `corfu-separator' = SPC) the popup
+              ;; opened for "test" survives the space and swallows the next
+              ;; `@', so the trigger above never fires.
+              (setq-local corfu-quit-at-boundary t)
               (setq-local eglot-workspace-configuration
                           '(:tinymist (:formatterMode "disable"
                                        :exportPdf "never"

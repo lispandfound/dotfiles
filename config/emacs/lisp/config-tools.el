@@ -125,7 +125,20 @@ skipped.  Session-level decisions are honoured.  Otherwise prompts:
   ;; Ignore .zarr directories from file-watching (replaces lsp-file-watch-ignored-directories).
   ;; eglot-ignored-directories was added in eglot 1.17; guard for older builds.
   (when (boundp 'eglot-ignored-directories)
-    (add-to-list 'eglot-ignored-directories "\\.zarr")))
+    (add-to-list 'eglot-ignored-directories "\\.zarr"))
+  ;; If an edit's before-change hook runs but its after-change hook never
+  ;; does (an aborted edit), `eglot--recent-changes' keeps a half-built
+  ;; entry with markers in it. Every later didChange then fails in
+  ;; json-serialize ("Wrong type argument: consp, #<marker ...>") and the
+  ;; server's copy of the buffer goes stale. When that happens, send the
+  ;; whole buffer instead.
+  (defun my/eglot--sanitize-recent-changes (&rest _)
+    (when (and (consp eglot--recent-changes)
+               (seq-some (lambda (c) (not (integerp (nth 2 c))))
+                         eglot--recent-changes))
+      (setq eglot--recent-changes :emacs-messup)))
+  (advice-add 'eglot--signal-textDocument/didChange :before
+              #'my/eglot--sanitize-recent-changes))
 
 ;;; =========================================================================
 ;;; TREESIT-AUTO — automatic tree-sitter grammar management
