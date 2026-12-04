@@ -3,7 +3,7 @@
 # unconditional prepend would put ~/.local/bin (uv's own python, uv) and
 # ~/.cargo/bin back ahead of a direnv/nix develop toolchain or a .venv that the
 # inherited PATH already ranks first.  Fresh logins get the same order as before.
-for _d in "$HOME/.ghcup/bin" "$HOME/.cargo/bin" "$HOME/.local/bin" /opt/gmt/bin; do
+for _d in "$(go env GOPATH)/bin" "$HOME/.ghcup/bin" "$HOME/.cargo/bin" "$HOME/.local/bin" /opt/gmt/bin; do
   case ":$PATH:" in
     *":$_d:"*) ;;
     *) PATH="$_d:$PATH" ;;
