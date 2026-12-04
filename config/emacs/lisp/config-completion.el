@@ -11,7 +11,10 @@
   (completion-category-overrides '((file (styles orderless partial-completion))
                                    (eglot      (styles orderless))
                                    (eglot-capf (styles orderless))))
-  (orderless-component-separator #'orderless-escapable-split-on-space)
+  ;; `orderless-escapable-split-on-space' was renamed to
+  ;; `orderless-escapable-split' in orderless 1.7; the old alias was removed
+  ;; in the current development version.
+  (orderless-component-separator #'orderless-escapable-split)
   ;; Dispatch characters: prefix a word with one of these to change matching.
   ;;   ! without   & annotation   % char-fold   ` initialism
   ;;   = literal   ^ literal-prefix   ~ flex
