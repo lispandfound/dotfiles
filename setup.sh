@@ -129,6 +129,10 @@ fi
 if [[ -d "$SCRIPT_DIR/claude" ]]; then
     echo "Staging Claude Code config..."
     mkdir -p "$HOME/.claude/skills" "$HOME/.local/bin"
+    # The mahuika-slurm skill and CLAUDE.md's HPC rules come from this repo.
+    if [[ ! -d "$HOME/src/mahuika-agents" ]]; then
+        git clone https://github.com/nesi/mahuika-agents.git "$HOME/src/mahuika-agents"
+    fi
     stow -d "$SCRIPT_DIR" -t "$HOME" claude
 fi
 
