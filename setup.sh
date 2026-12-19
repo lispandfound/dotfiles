@@ -125,10 +125,10 @@ if [[ -d "$SCRIPT_DIR/zsh" ]]; then
     stow -d "$SCRIPT_DIR" -t "$HOME" zsh
 fi
 
-# Stow Claude Code skills into ~/.claude
+# Stow Claude Code config (CLAUDE.md, settings, hooks, skills, shell wrapper)
 if [[ -d "$SCRIPT_DIR/claude" ]]; then
-    echo "Staging Claude Code skills..."
-    mkdir -p "$HOME/.claude/skills"
+    echo "Staging Claude Code config..."
+    mkdir -p "$HOME/.claude/skills" "$HOME/.local/bin"
     stow -d "$SCRIPT_DIR" -t "$HOME" claude
 fi
 

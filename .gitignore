@@ -20,3 +20,4 @@ config/emacs/url/
 config/emacs/dape-breakpoints
 /.claude/
 config/emacs/agent/history
+/claude/.claude/skills/task-writing/evals/

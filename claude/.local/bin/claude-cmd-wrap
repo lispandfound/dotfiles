@@ -1,0 +1,5 @@
+#!/bin/bash
+if [ "$#" -eq 1 ]; then
+  exec systemd-run --user --scope --quiet --slice=claude-jobs.slice -- "${SHELL:-/bin/bash}" -c "$1"
+fi
+exec systemd-run --user --scope --quiet --slice=claude-jobs.slice -- "$@"
