@@ -125,6 +125,13 @@ if [[ -d "$SCRIPT_DIR/zsh" ]]; then
     stow -d "$SCRIPT_DIR" -t "$HOME" zsh
 fi
 
+# Stow Claude Code skills into ~/.claude
+if [[ -d "$SCRIPT_DIR/claude" ]]; then
+    echo "Staging Claude Code skills..."
+    mkdir -p "$HOME/.claude/skills"
+    stow -d "$SCRIPT_DIR" -t "$HOME" claude
+fi
+
 # Stow config directory (.config)
 if [[ -d "$SCRIPT_DIR/config" ]]; then
     echo "Staging config files..."
